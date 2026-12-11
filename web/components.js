@@ -1,12 +1,11 @@
 export const waitingNames = {
-  scan: '待实扫',
-  discrepancy: '实扫有差异',
-  customs: '待清单查验',
-  security: '待安检',
-  ramp: '可预留',
-  allocated: '已预留',
-  dispatched: '已交接'
+  scan: '待实扫', discrepancy: '实扫有差异', customs: '待清单查验', remote: '待远程查验',
+  security: '待安检', ramp: '可预留', allocated: '已预留', dispatched: '已交接'
 };
+
+export const gateTitles = { east: '东侧常规口岸', south: '南侧远程口岸' };
+
+export const gateOptions = [['east', gateTitles.east], ['south', gateTitles.south]];
 
 export function node(tag, value, className) {
   const element = document.createElement(tag);

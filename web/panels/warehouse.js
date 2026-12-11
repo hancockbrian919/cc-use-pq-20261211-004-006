@@ -1,4 +1,4 @@
-import { actionForm, facts, node } from '../components.js';
+import { actionForm, facts, node, gateTitles, gateOptions } from '../components.js';
 
 const seal = initial => ({ name: 'seal', label: '封签编码', initial });
 const items = initial => ({
@@ -17,13 +17,16 @@ export function registration(submit) {
   return actionForm('登记新货箱', [
     { name: 'id', label: '货箱编码' },
     seal(''),
-    items(JSON.stringify(data, null, 2))
-  ], form => submit(form.id, dataForDeclaration(form)));
+    items(JSON.stringify(data, null, 2)),
+    { name: 'gate', label: '目标口岸', options: gateOptions, initial: 'east' }
+  ], form => submit(form.id, { ...dataForDeclaration(form), gate: form.gate }));
 }
 
 export function render(parcel, context) {
   const panel = node('div');
-  panel.append(node('h3', '清单和封签'), node('p', '当前封签 ' + parcel.seal, 'meta'));
+  const gate = parcel.targetGate ?? 'east';
+  panel.append(node('h3', '清单和封签'),
+    node('p', '目标口岸 ' + gateTitles[gate] + ' · 当前封签 ' + parcel.seal, 'meta'));
   panel.append(facts(parcel.items.map(item =>
     item.id + ' · ' + item.label + ' · ' + item.units + ' 件 · 单件 ' + item.grams + ' g · '
       + (item.regime === 'rebate' ? '退税申报' : '普通申报'))));

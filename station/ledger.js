@@ -2,8 +2,11 @@ import { DatabaseSync } from 'node:sqlite';
 import { createHash } from 'node:crypto';
 import { code, integer, text, choice, object, conflict, requireFact, notFound, roles } from '../freight/terms.js';
 import { register, revise, recordScan, declarationSummary } from '../freight/declarations.js';
-import { decideDeclaration, inspectParcel, readiness } from '../freight/checkpoint.js';
-import { allocate, release, dispatch, frozenHandoff, flightUsage, flightCatalog } from '../freight/ramp.js';
+import { decideDeclaration, inspectParcel, readiness, remoteCheck } from '../freight/checkpoint.js';
+import {
+  allocate, release, dispatch, frozenHandoff, flightUsage, flightCatalog,
+  divert, releaseForDivert
+} from '../freight/ramp.js';
 
 const tables = String.raw`
   PRAGMA foreign_keys = ON;
@@ -32,8 +35,9 @@ const tables = String.raw`
 `;
 
 const permits = {
-  register: 'warehouse', revise: 'warehouse', scan: 'warehouse',
-  decide: 'customs', inspect: 'security', allocate: 'ramp', release: 'ramp', dispatch: 'ramp'
+  register: 'warehouse', revise: 'warehouse', scan: 'warehouse', divert: 'warehouse',
+  decide: 'customs', remoteCheck: 'customs', inspect: 'security',
+  allocate: 'ramp', release: 'ramp', dispatch: 'ramp'
 };
 
 function canonical(value) {
@@ -57,10 +61,12 @@ export function summary(parcel, version) {
     revision: parcel.revision,
     stage: parcel.stage,
     waiting,
+    gate: parcel.targetGate ?? 'east',
     allocation: parcel.allocation?.flight ?? null,
     receipt: parcel.dispatch?.receipt ?? null,
     discrepancyCount: parcel.scan?.discrepancies.length ?? 0,
     pendingLines: load.pendingLines,
+    pendingRemote: load.pendingRemote,
     ...declarationSummary(parcel)
   };
 }
@@ -106,7 +112,12 @@ export class Ledger {
       case 'register': return register(input.parcel, data);
       case 'revise': return revise(current, data);
       case 'scan': return recordScan(current, data, role);
+      case 'divert': {
+        const rerouted = divert(current, data);
+        return releaseForDivert(rerouted, '改道 ' + rerouted.targetGate + ' · ' + rerouted.divertReason);
+      }
       case 'decide': return decideDeclaration(current, data, role);
+      case 'remoteCheck': return remoteCheck(current, data, role);
       case 'inspect': return inspectParcel(current, data, role);
       case 'allocate': return allocate(current, data, this.flightParcels(data?.flight ?? ''));
       case 'release': return release(current, data);
@@ -174,7 +185,7 @@ export class Ledger {
     integer(limit, '每页容量', 1, 25);
     if (after) code(after, '翻页位置');
     if (waiting) choice(waiting, '待办范围',
-      ['scan', 'discrepancy', 'customs', 'security', 'ramp', 'allocated', 'dispatched']);
+      ['scan', 'discrepancy', 'customs', 'remote', 'security', 'ramp', 'allocated', 'dispatched']);
     this.database.exec('BEGIN');
     try {
       const current = this.epoch();

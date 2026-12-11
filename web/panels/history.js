@@ -1,8 +1,9 @@
 import { button, node, waitingNames } from '../components.js';
 
 const verbs = {
-  register: '登记', revise: '更正申报', scan: '实扫', decide: '清单裁决',
-  inspect: '安检', allocate: '预留', release: '解除预留', dispatch: '交接'
+  register: '登记', revise: '更正申报', scan: '实扫', divert: '口岸改道',
+  decide: '清单裁决', remoteCheck: '远程专项查验', inspect: '安检',
+  allocate: '预留', release: '解除预留', dispatch: '交接'
 };
 
 const offices = { warehouse: '仓内', customs: '查验', security: '安检', ramp: '装载' };
@@ -14,7 +15,7 @@ function operationTitle(event) {
 function inputRows(evidence) {
   const titles = {
     seal: '封签', reason: '依据', grams: '实测总克重', flight: '航班', receipt: '承运回执',
-    id: '清单号', outcome: '结论', method: '安检方式'
+    id: '清单号', outcome: '结论', method: '安检方式', gate: '目标口岸'
   };
   const rows = [];
   for (const [key, value] of Object.entries(evidence)) {

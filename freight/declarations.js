@@ -1,4 +1,4 @@
-import { code, integer, text, object, choice, conflict, requireFact, requireOpen, cargoClasses } from './terms.js';
+import { code, integer, text, object, choice, conflict, requireFact, requireOpen, cargoClasses, gateCodes } from './terms.js';
 
 const itemFields = ['id', 'label', 'units', 'grams', 'regime', 'handling'];
 
@@ -26,16 +26,18 @@ export function declarations(value) {
 }
 
 export function register(id, input) {
-  object(input, '入站登记', ['seal', 'items']);
+  object(input, '入站登记', ['seal', 'items'], ['gate']);
   return {
     id,
     revision: 1,
     stage: 'open',
+    targetGate: input.gate ? choice(input.gate, '目标口岸', gateCodes) : 'east',
     seal: code(input.seal, '封签'),
     items: declarations(input.items),
     scan: null,
     decisions: {},
     inspection: null,
+    remoteChecks: {},
     allocation: null,
     dispatch: null
   };
@@ -56,6 +58,7 @@ export function revise(parcel, input) {
     scan: null,
     decisions: {},
     inspection: null,
+    remoteChecks: {},
     revisionReason: reason
   };
 }
@@ -101,7 +104,7 @@ export function recordScan(parcel, input, actor) {
   };
 
   // On each physical scan, approvals are re-established against the new observation.
-  return { ...parcel, scan, decisions: {}, inspection: null };
+  return { ...parcel, scan, decisions: {}, inspection: null, remoteChecks: {} };
 }
 
 export function declarationSummary(parcel) {

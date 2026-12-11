@@ -13,7 +13,9 @@ const roleFor = {
   register: 'warehouse',
   revise: 'warehouse',
   scan: 'warehouse',
+  divert: 'warehouse',
   decide: 'customs',
+  remoteCheck: 'customs',
   inspect: 'security',
   allocate: 'ramp',
   release: 'ramp',
@@ -56,12 +58,18 @@ export function operator(ledger, prefix = 'REQ') {
     inspect(id, method);
   };
   const reserve = (id, flight = 'ZX-610') => submit(id, 'allocate', { flight });
+  const divert = (id, gate, reason = '正式改道通知') => submit(id, 'divert', { gate, reason });
+  const remote = (id, line, outcome = 'pass') => submit(id, 'remoteCheck', {
+    id: line,
+    outcome,
+    reason: '远程口岸专项查验确认 ' + line
+  });
   const handOver = (id, receipt, flight = 'ZX-610') => submit(id, 'dispatch', {
     seal: ledger.detail(id).seal,
     receipt,
     flight
   });
-  return { command, submit, box, scan, decide, inspect, prepare, reserve, handOver };
+  return { command, submit, box, scan, decide, inspect, prepare, reserve, divert, remote, handOver };
 }
 
 export function refuses(action, errorCode, fields = {}) {

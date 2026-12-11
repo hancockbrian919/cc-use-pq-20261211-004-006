@@ -1,4 +1,4 @@
-import { button, node, request, waitingNames } from './components.js';
+import { button, node, request, waitingNames, gateTitles } from './components.js';
 
 const list = document.querySelector('#queue-list');
 const filter = document.querySelector('#filter');
@@ -14,6 +14,7 @@ let sessionCommand;
 
 const panels = {
   warehouse: ['仓内核对', () => import('./panels/warehouse.js')],
+  divert: ['口岸改道', () => import('./panels/divert.js')],
   customs: ['清单查验', () => import('./panels/customs.js')],
   security: ['航空安检', () => import('./panels/security.js')],
   ramp: ['装载交接', () => import('./panels/ramp.js')],
@@ -32,10 +33,11 @@ async function queue(continued = false, recovered = false) {
     const data = await request('/api/queue?' + query);
     if (pageGeneration !== turn) return;
     page = data;
+    const total = data.counts.reduce((sum, item) => sum + item.quantity, 0);
     status.textContent = data.records.length
-      ? '本页 ' + data.records.length + ' 箱 · 全站 ' + data.counts.reduce((sum, item) => sum + item.quantity, 0) + ' 箱'
+      ? (recovered ? '队列已更新，已返回第一页。' : '')
+        + '本页 ' + data.records.length + ' 箱 · 全站 ' + total + ' 箱'
       : '当前范围没有货箱';
-    if (recovered) status.textContent = '队列已更新，已返回第一页。' + status.textContent;
     const rows = data.records.map(parcel => {
       const row = node('li', undefined, 'ticket');
       const select = button(parcel.id, () => {
@@ -86,7 +88,9 @@ function render(parcel) {
   const tabs = node('div', undefined, 'tablist');
   const detail = node('div', undefined, 'detail');
   const meta = node('p',
-    waitingNames[parcel.stage === 'open' ? parcel.readiness.waiting : parcel.stage] + ' · 申报第 ' + parcel.revision + ' 版',
+    waitingNames[parcel.stage === 'open' ? parcel.readiness.waiting : parcel.stage]
+      + ' · ' + gateTitles[parcel.targetGate ?? 'east']
+      + ' · 申报第 ' + parcel.revision + ' 版',
     'meta');
   const enabled = parcel.stage === 'dispatched' ? ['ramp', 'history'] : Object.keys(panels);
   for (const key of enabled) {
@@ -108,7 +112,7 @@ async function openPanel(key, parcel, detail, tabs, selected) {
     const allowed = () => turn === viewGeneration;
     const content = await panel.render(parcel, {
       request,
-      submit: (action, data) => submit(key, action, data, parcel, allowed)
+      submit: (action, data) => submit(key === 'divert' ? 'warehouse' : key, action, data, parcel, allowed)
     });
     if (allowed()) detail.replaceChildren(content);
   } catch (error) {

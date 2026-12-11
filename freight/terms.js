@@ -65,3 +65,10 @@ export const roles = Object.freeze({
 });
 
 export const cargoClasses = ['general', 'controlled'];
+
+export const gateCodes = Object.freeze(['east', 'south']);
+
+export const gateTitles = Object.freeze({
+  east: '东侧常规口岸',
+  south: '南侧远程口岸'
+});
